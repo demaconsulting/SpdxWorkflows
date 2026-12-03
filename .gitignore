@@ -5,9 +5,7 @@
 bin/
 obj/
 TestResults/
-
-node_modules/
-package-lock.json
+artifacts/
 
 # Generated documentation
 docs/**/*.pdf
@@ -15,6 +13,7 @@ docs/buildnotes/buildnotes.html
 docs/guide/guide.html
 docs/buildnotes.md
 docs/buildnotes/versions.md
+**/generated/
 
 # VersionMark captures (generated during CI/CD)
 versionmark-*.json
