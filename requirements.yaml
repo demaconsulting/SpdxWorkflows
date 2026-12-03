@@ -231,7 +231,7 @@ sections:
 #        justification: |
 #          NuGet packages often include embedded SPDX documents with comprehensive
 #          metadata such as license texts, checksums, and CPE identifiers that
-#          exceed what is manually catalogued. Enhancing packages from this embedded
+#          exceed what is manually cataloged. Enhancing packages from this embedded
 #          source improves SPDX document accuracy and completeness without
 #          requiring manual data entry.
 #        # Pending test: EnhancePackageFromNugetSpdx_WithValidPackage_EnhancesDocument

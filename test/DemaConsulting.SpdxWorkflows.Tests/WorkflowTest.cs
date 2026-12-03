@@ -1,4 +1,4 @@
-﻿namespace DemaConsulting.SpdxWorkflows.Tests;
+namespace DemaConsulting.SpdxWorkflows.Tests;
 
 /// <summary>
 /// Base class for workflow tests
@@ -24,6 +24,6 @@ public abstract class WorkflowTest
         allArgs.AddRange(args);
 
         // Run the workflow
-        return Runner.Run(out output, "dotnet", [..allArgs]);
+        return Runner.Run(out output, "dotnet", [.. allArgs]);
     }
 }

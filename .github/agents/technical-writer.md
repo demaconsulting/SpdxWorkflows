@@ -46,9 +46,10 @@ The following documentation files are present (or will be added) and must not be
 
 #### Linting Requirements
 
-- **markdownlint**: Style and structure compliance (`.markdownlint-cli2.jsonc`)
-- **cspell**: Spelling (add technical terms to `.cspell.json`)
-- **yamllint**: YAML file validation (`.yamllint.yaml`)
+- **LintMark**: Style and structure compliance (`.lintmark.yaml`)
+- **TextLint**: Spelling (add genuine technical terms to the `words` list in `.textlint.yaml`)
+- **YamlLint**: YAML file validation (`.yamllint.yaml`)
+- Run `pwsh ./fix.ps1 -Changed` to apply the formatting fixes, then `pwsh ./lint.ps1 -All`
 
 ### Regulatory Documentation
 

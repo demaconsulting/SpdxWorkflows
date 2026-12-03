@@ -1,4 +1,4 @@
-﻿namespace DemaConsulting.SpdxWorkflows.Tests;
+namespace DemaConsulting.SpdxWorkflows.Tests;
 
 [TestClass]
 public class AddMsBuildPackage : AddPackageTest

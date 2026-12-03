@@ -29,10 +29,11 @@ Ensure the project is:
 
 ### Quality Gates (ALL Must Pass)
 
-1. **Linting**:
-   - markdownlint (`.markdownlint-cli2.jsonc`)
-   - cspell (`.cspell.json`)
-   - yamllint (`.yamllint.yaml`)
+1. **Linting** (`pwsh ./lint.ps1 -All`, the CI merge gate):
+   - LintMark (`.lintmark.yaml`)
+   - TextLint (`.textlint.yaml`)
+   - YamlLint (`.yamllint.yaml`)
+   - ReqStream and VersionMark configuration lint, and `dotnet format`
 2. **C# Tests Build**: Zero warnings
 3. **Tests**: All workflow tests passing
 
@@ -45,12 +46,12 @@ Ensure the project is:
 ### Commands to Run
 
 ```bash
-# Run all linters
-./lint.sh    # Linux/macOS
-lint.bat     # Windows
+# Apply the auto-fixers, then run all linters
+pwsh ./fix.ps1 -All
+pwsh ./lint.ps1 -All
 
-# Build and run tests
-dotnet test --configuration Release test/DemaConsulting.SpdxWorkflows.Tests/
+# Build and run the workflow tests for this platform
+pwsh ./build.ps1 -All
 ```
 
 ## Defer To

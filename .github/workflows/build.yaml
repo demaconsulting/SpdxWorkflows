@@ -1,3 +1,4 @@
+---
 on:
   workflow_call:
     inputs:
@@ -17,28 +18,39 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Run markdown linter
-        uses: DavidAnson/markdownlint-cli2-action@v25.1.0
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v6
         with:
-          globs: '**/*.md'
+          dotnet-version: 10.x
 
-      - name: Run spell checker
-        uses: streetsidesoftware/cspell-action@v9
-        with:
-          files: '**/*.{cs,md,json,yaml,yml}'
-          incremental_files_only: false
+      - name: Restore Tools
+        run: >
+          dotnet tool restore
 
-      - name: Run YAML linter
-        uses: ibiqlik/action-yamllint@v3
+      - name: Capture tool versions
+        shell: bash
+        run: |
+          echo "Capturing tool versions..."
+          dotnet versionmark --capture --job-id "quality" -- \
+            dotnet git versionmark textlint lintmark yamllint
+          echo "✓ Tool versions captured"
+
+      - name: Run linters
+        shell: pwsh
+        run: ./lint.ps1 -All
+
+      - name: Upload version capture
+        uses: actions/upload-artifact@v7
         with:
-          config_file: .yamllint.yaml
+          name: version-capture-quality
+          path: versionmark-quality.json
 
   build:
     name: Build ${{ matrix.os }}
     needs: quality_checks
     permissions:
       contents: read       # To read repository contents
-      pull-requests: write # To write pull requests analysis results and artifacts
+      pull-requests: write  # To write pull requests analysis results and artifacts
 
     strategy:
       matrix:
@@ -158,18 +170,12 @@ jobs:
       # This section installs all required dependencies and tools for document generation.
       # Downstream projects: Add any additional dependency installations here.
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 'lts/*'
 
       - name: Setup dotnet
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.x
 
-      - name: Install npm dependencies
-        run: npm install
 
       - name: Restore Tools
         run: dotnet tool restore
@@ -183,7 +189,7 @@ jobs:
         run: |
           echo "Capturing tool versions..."
           dotnet versionmark --capture --job-id "build-docs" -- \
-            dotnet git node npm pandoc weasyprint buildmark versionmark
+            dotnet git pandoc weasyprint buildmark versionmark canvasnet
           echo "✓ Tool versions captured"
 
       # === GENERATE MARKDOWN REPORTS ===
@@ -239,7 +245,6 @@ jobs:
         run: >
           dotnet pandoc
           --defaults docs/buildnotes/definition.yaml
-          --filter node_modules/.bin/mermaid-filter.cmd
           --metadata version="${{ inputs.version }}"
           --metadata date="$(date +'%Y-%m-%d')"
           --output docs/buildnotes/buildnotes.html
@@ -249,7 +254,6 @@ jobs:
         run: >
           dotnet pandoc
           --defaults docs/guide/definition.yaml
-          --filter node_modules/.bin/mermaid-filter.cmd
           --metadata version="${{ inputs.version }}"
           --metadata date="$(date +'%Y-%m-%d')"
           --output docs/guide/guide.html
@@ -259,7 +263,6 @@ jobs:
         run: >
           dotnet pandoc
           --defaults docs/requirements/definition.yaml
-          --filter node_modules/.bin/mermaid-filter.cmd
           --metadata version="${{ inputs.version }}"
           --metadata date="$(date +'%Y-%m-%d')"
           --output docs/requirements/requirements.html
@@ -269,7 +272,6 @@ jobs:
         run: >
           dotnet pandoc
           --defaults docs/justifications/definition.yaml
-          --filter node_modules/.bin/mermaid-filter.cmd
           --metadata version="${{ inputs.version }}"
           --metadata date="$(date +'%Y-%m-%d')"
           --output docs/justifications/justifications.html
@@ -279,7 +281,6 @@ jobs:
         run: >
           dotnet pandoc
           --defaults docs/tracematrix/definition.yaml
-          --filter node_modules/.bin/mermaid-filter.cmd
           --metadata version="${{ inputs.version }}"
           --metadata date="$(date +'%Y-%m-%d')"
           --output docs/tracematrix/tracematrix.html

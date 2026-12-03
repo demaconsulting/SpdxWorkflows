@@ -21,8 +21,13 @@ Project-specific guidance for agents working on SpdxWorkflows - a collection of 
 - **`*.yaml`** (root) - SPDX workflow YAML files executed by SpdxTool
 - **`requirements.yaml`** - All requirements with test linkage (enforced via `dotnet reqstream --enforce`)
 - **`test/DemaConsulting.SpdxWorkflows.Tests/`** - C# MSTest V4 tests for the workflows
-- **`.editorconfig`** - Code style (4-space indent, UTF-8+BOM, LF endings)
-- **`.cspell.json`, `.markdownlint-cli2.jsonc`, `.yamllint.yaml`** - Linting configs
+- **`.editorconfig`** - Code style (4-space indent, UTF-8, LF endings; enforced by `dotnet format`)
+- **`.textlint.yaml`, `.lintmark.yaml`, `.yamllint.yaml`** - Lint configs for TextLint (spelling), LintMark
+  (Markdown), and YamlLint (YAML), all local dotnet tools in `.config/dotnet-tools.json`
+- **`build.ps1`, `lint.ps1`, `fix.ps1`** - Build/test, lint, and auto-fix scripts; each needs a scope (`-All`,
+  `-Changed`); see `pwsh ./<script> -Help`
+- **`scripts/ProjectScripts.psm1`** - Shared scoping logic for the three scripts, copied verbatim from the
+  template; never edit it here
 
 ## Requirements
 
@@ -51,14 +56,19 @@ Project-specific guidance for agents working on SpdxWorkflows - a collection of 
 
 ## Build and Test
 
-```bash
-# Run unit tests
-dotnet test --configuration Release test/DemaConsulting.SpdxWorkflows.Tests/
+No Node, npm, or Python is needed: every tool is a local dotnet tool restored by `dotnet tool restore`.
 
-# Run all linters
-./lint.sh     # Linux/macOS
-lint.bat      # Windows
+```bash
+# Build and run the workflow tests for this platform (AnyOS plus Windows or Linux)
+pwsh ./build.ps1 -All
+
+# Apply the auto-fixers (LintMark, YamlLint, dotnet format), then run all linters
+pwsh ./fix.ps1 -Changed
+pwsh ./lint.ps1 -All
 ```
+
+`fix.ps1` never rewrites the published root workflow files (`Add*.yaml`, `Get*.yaml`, `Enhance*.yaml`): callers
+pin them by release URL and integrity hash, so change them only by hand.
 
 ## Documentation
 
@@ -73,29 +83,30 @@ lint.bat      # Windows
 
 ## Markdown Link Style
 
-- **AI agent markdown files** (`.github/agents/*.md`): Use inline links `[text](url)` so URLs are visible in agent context
+- **AI agent markdown files** (`.github/agents/*.md`): Use inline links `[text](url)` so URLs are visible in agent
+  context
 - **README.md**: Use reference-style links `[text][ref]` with `[ref]: url` at document end
 - **All other markdown files**: Use reference-style links `[text][ref]` with `[ref]: url` at document end
 
 ## CI/CD
 
-- **Quality Checks**: Markdown lint, spell check, YAML lint
+- **Quality Checks**: `pwsh ./lint.ps1 -All` (LintMark, TextLint, YamlLint, ReqStream, VersionMark, dotnet format)
 - **Tests**: Multi-platform (Windows/Linux)
 - **CodeQL**: Security scanning
 
 ## Common Tasks
 
 ```bash
-# Run all linters
-./lint.sh     # Linux/macOS
-lint.bat      # Windows
+# Run only the checks whose inputs changed while iterating
+pwsh ./lint.ps1 -Changed
 ```
 
 ## Agent Report Files
 
 When agents need to write report files to communicate with each other or the user, follow these guidelines:
 
-- **Naming Convention**: Use the pattern `AGENT_REPORT_xxxx.md` (e.g., `AGENT_REPORT_analysis.md`, `AGENT_REPORT_results.md`)
+- **Naming Convention**: Use the pattern `AGENT_REPORT_xxxx.md` (e.g., `AGENT_REPORT_analysis.md`,
+  `AGENT_REPORT_results.md`)
 - **Purpose**: These files are for temporary inter-agent communication and should not be committed
 - **Exclusions**: Files matching `AGENT_REPORT_*.md` are automatically:
   - Excluded from git (via .gitignore)
