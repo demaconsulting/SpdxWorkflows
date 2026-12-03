@@ -21,7 +21,7 @@ Project-specific guidance for agents working on SpdxWorkflows - a collection of 
 - **`*.yaml`** (root) - SPDX workflow YAML files executed by SpdxTool
 - **`requirements.yaml`** - All requirements with test linkage (enforced via `dotnet reqstream --enforce`)
 - **`test/DemaConsulting.SpdxWorkflows.Tests/`** - C# MSTest V4 tests for the workflows
-- **`.editorconfig`** - Code style (4-space indent, UTF-8+BOM, LF endings)
+- **`.editorconfig`** - Code style (4-space indent, UTF-8, LF endings; enforced by `dotnet format`)
 - **`.textlint.yaml`, `.lintmark.yaml`, `.yamllint.yaml`** - Lint configs for TextLint (spelling), LintMark
   (Markdown), and YamlLint (YAML), all local dotnet tools in `.config/dotnet-tools.json`
 - **`build.ps1`, `lint.ps1`, `fix.ps1`** - Build/test, lint, and auto-fix scripts; each needs a scope (`-All`,

@@ -99,7 +99,7 @@ This project enforces code style through `.editorconfig`. Key requirements:
 
 - **Indentation**: 4 spaces for C#, 2 spaces for YAML/JSON/XML
 - **Line Endings**: LF (Unix-style)
-- **Encoding**: UTF-8 with BOM
+- **Encoding**: UTF-8 (no BOM, as `.editorconfig` sets and `dotnet format` enforces)
 - **Namespaces**: Use file-scoped namespace declarations
 
 ## Testing Guidelines

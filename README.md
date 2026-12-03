@@ -85,7 +85,7 @@ These workflows add a build-tool entry as a package to an existing SPDX document
 | [AddMsBuildPackage.yaml][link-wf-addmsbuild] | Adds the MSBuild package to an SPDX document | Windows |
 | [AddNugetPackage.yaml][link-wf-addnuget] | Adds the NuGet package to an SPDX document | Windows |
 | [AddVsTestPackage.yaml][link-wf-addvstest] | Adds the VSTest package to an SPDX document | Windows |
-| [EnhancePackageFromNugetSpdx.yaml][link-wf-enhance] | Enhances an SPDX package with metadata from a NuGet SPDX document | Windows |
+| [EnhancePackageFromNugetSpdx.yaml][link-wf-enhance] | Adds NuGet SPDX metadata to an SPDX package | Windows |
 
 For full parameter and output details see the [User Guide][link-guide].
 
