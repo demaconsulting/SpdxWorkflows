@@ -1,4 +1,4 @@
-﻿using DemaConsulting.SpdxModel;
+using DemaConsulting.SpdxModel;
 using DemaConsulting.SpdxModel.IO;
 
 namespace DemaConsulting.SpdxWorkflows.Tests;

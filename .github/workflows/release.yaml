@@ -23,14 +23,14 @@ jobs:
     name: Build
     permissions:
       contents: read       # To read repository contents
-      pull-requests: write # To write pull requests analysis results and artifacts
+      pull-requests: write  # To write pull requests analysis results and artifacts
     uses: ./.github/workflows/build.yaml
     with:
       version: ${{ inputs.version }}
 
   release:
     permissions:
-      contents: write # To create releases
+      contents: write  # To create releases
 
     runs-on: ubuntu-latest
 

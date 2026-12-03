@@ -1,3 +1,4 @@
+---
 on:
   workflow_call:
     inputs:
@@ -49,7 +50,7 @@ jobs:
     needs: quality_checks
     permissions:
       contents: read       # To read repository contents
-      pull-requests: write # To write pull requests analysis results and artifacts
+      pull-requests: write  # To write pull requests analysis results and artifacts
 
     strategy:
       matrix:

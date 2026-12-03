@@ -83,7 +83,8 @@ pin them by release URL and integrity hash, so change them only by hand.
 
 ## Markdown Link Style
 
-- **AI agent markdown files** (`.github/agents/*.md`): Use inline links `[text](url)` so URLs are visible in agent context
+- **AI agent markdown files** (`.github/agents/*.md`): Use inline links `[text](url)` so URLs are visible in agent
+  context
 - **README.md**: Use reference-style links `[text][ref]` with `[ref]: url` at document end
 - **All other markdown files**: Use reference-style links `[text][ref]` with `[ref]: url` at document end
 
@@ -104,7 +105,8 @@ pwsh ./lint.ps1 -Changed
 
 When agents need to write report files to communicate with each other or the user, follow these guidelines:
 
-- **Naming Convention**: Use the pattern `AGENT_REPORT_xxxx.md` (e.g., `AGENT_REPORT_analysis.md`, `AGENT_REPORT_results.md`)
+- **Naming Convention**: Use the pattern `AGENT_REPORT_xxxx.md` (e.g., `AGENT_REPORT_analysis.md`,
+  `AGENT_REPORT_results.md`)
 - **Purpose**: These files are for temporary inter-agent communication and should not be committed
 - **Exclusions**: Files matching `AGENT_REPORT_*.md` are automatically:
   - Excluded from git (via .gitignore)
