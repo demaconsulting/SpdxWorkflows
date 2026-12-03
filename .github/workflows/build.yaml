@@ -17,21 +17,32 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Run markdown linter
-        uses: DavidAnson/markdownlint-cli2-action@v25.1.0
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v6
         with:
-          globs: '**/*.md'
+          dotnet-version: 10.x
 
-      - name: Run spell checker
-        uses: streetsidesoftware/cspell-action@v9
-        with:
-          files: '**/*.{cs,md,json,yaml,yml}'
-          incremental_files_only: false
+      - name: Restore Tools
+        run: >
+          dotnet tool restore
 
-      - name: Run YAML linter
-        uses: ibiqlik/action-yamllint@v3
+      - name: Capture tool versions
+        shell: bash
+        run: |
+          echo "Capturing tool versions..."
+          dotnet versionmark --capture --job-id "quality" -- \
+            dotnet git versionmark textlint lintmark yamllint
+          echo "✓ Tool versions captured"
+
+      - name: Run linters
+        shell: pwsh
+        run: ./lint.ps1 -All
+
+      - name: Upload version capture
+        uses: actions/upload-artifact@v7
         with:
-          config_file: .yamllint.yaml
+          name: version-capture-quality
+          path: versionmark-quality.json
 
   build:
     name: Build ${{ matrix.os }}
