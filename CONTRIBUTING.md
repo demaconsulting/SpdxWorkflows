@@ -48,7 +48,8 @@ We follow a standard GitHub workflow for contributions:
 ### Prerequisites
 
 - [.NET SDK][dotnet-download] 10.0
-- [SpdxTool][spdxtool] (installed as a dotnet tool)
+- [PowerShell][powershell] 7 (`pwsh`) for the build, lint, and fix scripts
+- [SpdxTool][spdxtool] and the lint tools (installed as local dotnet tools; no Node or Python is needed)
 - Git
 - A code editor (Visual Studio, VS Code, or Rider recommended)
 
@@ -67,10 +68,10 @@ We follow a standard GitHub workflow for contributions:
    dotnet tool restore
    ```
 
-3. Run tests:
+3. Build and run the workflow tests for your platform:
 
    ```bash
-   dotnet test --configuration Release test/DemaConsulting.SpdxWorkflows.Tests/
+   pwsh ./build.ps1 -All
    ```
 
 ## Coding Standards
@@ -141,7 +142,7 @@ dotnet test --filter "FullyQualifiedName~YourTestName" \
 
 ### Markdown Guidelines
 
-All markdown files must follow these rules (enforced by markdownlint):
+All markdown files must follow these rules (enforced by [LintMark][lintmark] with `.lintmark.yaml`):
 
 - Maximum line length: 120 characters
 - Use ATX-style headers (`# Header`)
@@ -152,14 +153,12 @@ All markdown files must follow these rules (enforced by markdownlint):
 
 ### Spell Checking
 
-All files are spell-checked using cspell. Add project-specific terms to `.cspell.json`:
+All files are spell-checked using [TextLint][textlint]. Fix misspelled words in the source, and add only genuine
+technical terms to the `words` list in `.textlint.yaml`:
 
-```json
-{
-  "words": [
-    "myterm"
-  ]
-}
+```yaml
+words:
+  - NOASSERTION
 ```
 
 ## Quality Checks
@@ -169,8 +168,8 @@ Before submitting a pull request, ensure all quality checks pass:
 ### 1. Test
 
 ```bash
-# Run all tests
-dotnet test --configuration Release test/DemaConsulting.SpdxWorkflows.Tests/
+# Build and run the workflow tests for this platform
+pwsh ./build.ps1 -All
 ```
 
 All tests must pass with zero warnings.
@@ -178,10 +177,14 @@ All tests must pass with zero warnings.
 ### 2. Linting
 
 ```bash
-# Run all linters
-./lint.sh     # Linux/macOS
-lint.bat      # Windows
+# Apply the auto-fixers, then run all linters (the CI merge gate)
+pwsh ./fix.ps1 -All
+pwsh ./lint.ps1 -All
 ```
+
+`lint.ps1` runs LintMark, TextLint, [YamlLint][yamllint], the ReqStream and VersionMark configuration checks, and
+`dotnet format`. Each script needs a scope; run `pwsh ./lint.ps1 -Help` for the options. `fix.ps1` never rewrites the
+published root workflow files, because callers pin them by integrity hash.
 
 ## Commit Messages
 
@@ -238,6 +241,10 @@ Thank you for contributing to SpdxWorkflows!
 [code-of-conduct]: https://github.com/demaconsulting/SpdxWorkflows/blob/main/CODE_OF_CONDUCT.md
 [dotnet-download]: https://dotnet.microsoft.com/download
 [spdxtool]: https://github.com/demaconsulting/SpdxTool
+[powershell]: https://learn.microsoft.com/powershell/scripting/install/installing-powershell
+[lintmark]: https://github.com/demaconsulting/LintMark
+[textlint]: https://github.com/demaconsulting/TextLint
+[yamllint]: https://github.com/demaconsulting/YamlLint
 [discussions]: https://github.com/demaconsulting/SpdxWorkflows/discussions
 [issues]: https://github.com/demaconsulting/SpdxWorkflows/issues
 [security]: https://github.com/demaconsulting/SpdxWorkflows/blob/main/SECURITY.md
