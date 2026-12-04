@@ -17,7 +17,7 @@ tools:
   # SpdxTool (DemaConsulting.SpdxTool from dotnet tool list)
   spdx-tool:
     command: dotnet tool list
-    regex: '(?i)demaconsulting\.spdxtool\s+(?<version>\d+\.\d+\.\d+)'
+    regex: '(?i)demaconsulting\.spdxtool\s+(?<version>\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)'
 
   # VsWhereTool (DemaConsulting.VsWhereTool from dotnet tool list)
   vswhere:
@@ -37,12 +37,12 @@ tools:
   # BuildMark (DemaConsulting.BuildMark from dotnet tool list)
   buildmark:
     command: dotnet tool list
-    regex: '(?i)demaconsulting\.buildmark\s+(?<version>\d+\.\d+\.\d+)'
+    regex: '(?i)demaconsulting\.buildmark\s+(?<version>\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)'
 
   # VersionMark (DemaConsulting.VersionMark from dotnet tool list)
   versionmark:
     command: dotnet tool list
-    regex: '(?i)demaconsulting\.versionmark\s+(?<version>\d+\.\d+\.\d+)'
+    regex: '(?i)demaconsulting\.versionmark\s+(?<version>\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)'
 
   # TextLint (DemaConsulting.TextLint.Tool from dotnet tool list)
   textlint:
