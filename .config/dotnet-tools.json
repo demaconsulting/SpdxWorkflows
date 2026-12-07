@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "demaconsulting.spdxtool": {
-      "version": "3.0.0-beta.3",
+      "version": "3.0.0",
       "commands": [
         "spdx-tool"
       ]
@@ -27,46 +27,46 @@
       ]
     },
     "demaconsulting.buildmark": {
-      "version": "2.0.0-beta.3",
+      "version": "2.0.0",
       "commands": [
         "buildmark"
       ]
     },
     "demaconsulting.versionmark": {
-      "version": "2.0.0-beta.3",
+      "version": "2.0.0",
       "commands": [
         "versionmark"
       ]
     },
     "demaconsulting.reqstream": {
-      "version": "2.0.0-beta.4",
+      "version": "2.0.0",
       "commands": [
         "reqstream"
       ]
     },
     "demaconsulting.textlint.tool": {
-      "version": "0.1.0-beta.7",
+      "version": "0.1.0",
       "commands": [
         "textlint"
       ],
       "rollForward": false
     },
     "demaconsulting.lintmark": {
-      "version": "0.1.0-beta.5",
+      "version": "0.1.0",
       "commands": [
         "lintmark"
       ],
       "rollForward": false
     },
     "demaconsulting.yamllint.tool": {
-      "version": "0.1.0-beta.4",
+      "version": "0.1.0",
       "commands": [
         "yamllint"
       ],
       "rollForward": false
     },
     "demaconsulting.canvasnet.tool": {
-      "version": "0.2.0-beta.16",
+      "version": "0.2.0",
       "commands": [
         "canvasnet"
       ],
