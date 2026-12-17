@@ -75,6 +75,7 @@ jobs:
           bodyFile: buildnotes.md
           generateReleaseNotes: false
           tag: ${{ inputs.version }}
+          prerelease: ${{ contains(inputs.version, '-') }}
 
       - name: Publish to Nuget
         if: ${{ inputs.publish == 'publish' }}
