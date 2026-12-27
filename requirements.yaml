@@ -13,6 +13,8 @@
 #   SPWF-GET-NNN  - Get Version workflow requirements
 #   SPWF-ADD-NNN  - Add Package workflow requirements
 #   SPWF-ENH-NNN  - Enhance Package workflow requirements
+#   SPWF-DOC-NNN  - Document compilation requirements (PrintMark)
+#   SPWF-SBOM-NNN - Package SBOM requirements (SbomMark)
 #
 # Test links can include a source filter prefix (e.g. "windows@", "ubuntu@") to
 # restrict which test results count as evidence for a requirement. This is critical
@@ -216,22 +218,70 @@ sections:
           - windows@AddVsTestPackage_WithValidParameters_AddsPackageToDocument
           - ubuntu@AddVsTestPackage_WithValidParameters_AddsPackageToDocument
 
-# The Enhance Package Workflows section is commented out until test coverage is
-# available. The EnhancePackageFromNugetSpdx workflow requires a NuGet package
-# with an embedded SPDX document in the local cache which is not available in CI.
-#
-#  - title: Enhance Package Workflows
-#    requirements:
-#
-#      - id: SPWF-ENH-001
-#        title: >-
-#          The EnhancePackageFromNugetSpdx workflow shall update an existing
-#          package entry in an SPDX document with enriched metadata copied from
-#          the SPDX document embedded in the corresponding NuGet package.
-#        justification: |
-#          NuGet packages often include embedded SPDX documents with comprehensive
-#          metadata such as license texts, checksums, and CPE identifiers that
-#          exceed what is manually cataloged. Enhancing packages from this embedded
-#          source improves SPDX document accuracy and completeness without
-#          requiring manual data entry.
-#        # Pending test: EnhancePackageFromNugetSpdx_WithValidPackage_EnhancesDocument
+  # The Enhance Package Workflows section is commented out until test coverage is
+  # available. The EnhancePackageFromNugetSpdx workflow requires a NuGet package
+  # with an embedded SPDX document in the local cache which is not available in CI.
+  #
+  #  - title: Enhance Package Workflows
+  #    requirements:
+  #
+  #      - id: SPWF-ENH-001
+  #        title: >-
+  #          The EnhancePackageFromNugetSpdx workflow shall update an existing
+  #          package entry in an SPDX document with enriched metadata copied from
+  #          the SPDX document embedded in the corresponding NuGet package.
+  #        justification: |
+  #          NuGet packages often include embedded SPDX documents with comprehensive
+  #          metadata such as license texts, checksums, and CPE identifiers that
+  #          exceed what is manually cataloged. Enhancing packages from this embedded
+  #          source improves SPDX document accuracy and completeness without
+  #          requiring manual data entry.
+  #        # Pending test: EnhancePackageFromNugetSpdx_WithValidPackage_EnhancesDocument
+
+  - title: Documents and Package SBOMs
+    requirements:
+
+      - id: SPWF-DOC-001
+        title: >-
+          PrintMark shall compile the project Markdown documents (build notes,
+          user guide, requirements, and trace matrix) to PDF documents.
+        justification: |
+          DemaConsulting.PrintMark.Tool compiles the Markdown source of each
+          documentation collection directly to a PDF document as part of the
+          documentation build pipeline. FileAssert validates that each generated
+          PDF exists, carries the expected title, author, and subject metadata,
+          contains at least one page, and includes the expected document content.
+          Passing assertions for each document prove PrintMark executed correctly
+          and produced meaningful output.
+        tests:
+          - PrintMark_BuildNotesPdf
+          - PrintMark_UserGuidePdf
+          - PrintMark_RequirementsPdf
+          - PrintMark_TraceMatrixPdf
+
+      - id: SPWF-SBOM-001
+        title: >-
+          SbomMark shall embed CycloneDX and SPDX SBOMs in the
+          DemaConsulting.SpdxWorkflows package, verify them against the package,
+          extract them as standalone files, and report the dependencies they
+          record.
+        justification: |
+          DemaConsulting.SbomMark.MSBuild runs during 'dotnet pack' and embeds a
+          CycloneDX 1.6 and an SPDX 2.3 SBOM in the NuGet package. The
+          DemaConsulting.SbomMark.Tool command 'sbommark' then verifies that the
+          SBOMs still describe the files of the package, checks them against the
+          NTIA minimum elements, extracts them as standalone files that the
+          release attaches as assets, and writes the dependency report for the
+          Build Notes. The tool's self-validation covers SBOM generation, package
+          verification, extraction, and the dependency report; FileAssert checks
+          that the package built by CI carries both SBOMs, that the extraction
+          wrote one file of each format, and that the Build Notes report lists
+          the shipped components.
+        tests:
+          - SbomMarkTool_GenerateBothFormats
+          - SbomMarkTool_VerifyPackage
+          - SbomMarkTool_ExtractSidecars
+          - SbomMarkTool_ReportDependencies
+          - SbomMark_PackageSboms
+          - SbomMark_ExtractedSboms
+          - SbomMark_ReportBuildDependencies
