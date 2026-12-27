@@ -228,7 +228,7 @@ approach. Tools: **ReqStream** (requirements traceability), **ReviewMark** (file
 - All requirements MUST be linked to tests
 - Not all tests need to be linked to requirements (tests may exist for corner cases, etc.)
 - Enforced in CI by the enforcing ReqStream pass of the Build Documents job
-  (`dotnet reqstream --requirements requirements.yaml --tests "test-results/**/*.trx" --enforce`)
+  (`dotnet reqstream --requirements requirements.yaml --tests "artifacts/**/*.trx" --enforce`)
 - When adding features: add requirement + link to test
 
 ## Testing
