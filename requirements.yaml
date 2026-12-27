@@ -6,7 +6,7 @@
 #
 # Enforced in CI via:
 #   dotnet reqstream --requirements requirements.yaml
-#                    --tests "test-results/**/*.trx"
+#                    --tests "artifacts/**/*.trx"
 #                    --enforce
 #
 # Requirement ID naming convention:
