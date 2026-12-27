@@ -182,7 +182,8 @@ pwsh ./fix.ps1 -All
 pwsh ./lint.ps1 -All
 ```
 
-`lint.ps1` runs LintMark, TextLint, [YamlLint][yamllint], the ReqStream and VersionMark configuration checks, and
+`lint.ps1` runs LintMark, TextLint, [YamlLint][yamllint], the document-set check (every chapter under `docs/` must be
+listed in its collection's `printmark.yaml`), the ReqStream and VersionMark configuration checks, and
 `dotnet format`. Each script needs a scope; run `pwsh ./lint.ps1 -Help` for the options. `fix.ps1` never rewrites the
 published root workflow files, because callers pin them by integrity hash.
 

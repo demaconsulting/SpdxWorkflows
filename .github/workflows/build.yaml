@@ -76,6 +76,16 @@ jobs:
         run: >
           dotnet tool restore
 
+      - name: Create artifacts directory
+        shell: bash
+        run: mkdir -p artifacts
+
+      - name: Run SbomMark self-validation
+        run: >
+          dotnet sbommark
+          --validate
+          --results artifacts/sbommark-self-validation-${{ matrix.os }}.trx
+
       - name: Build Tests
         run: >
           dotnet build test/DemaConsulting.SpdxWorkflows.Tests
@@ -102,17 +112,57 @@ jobs:
           --logger "trx;LogFilePrefix=ubuntu"
           --results-directory test-results
 
-      - name: Create Dotnet Tool
+      # SbomMark embeds a CycloneDX 1.6 and an SPDX 2.3 SBOM in the package during 'dotnet pack'.
+      - name: Create NuGet Package
         run: |
           cd pack
           dotnet pack DemaConsulting.SpdxWorkflows.csproj -p:Version=${{ inputs.version }} -o .
 
-      - name: Upload Artifacts
+      # 'verify' checks that the embedded SBOMs still describe every file of the package, and 'check' evaluates
+      # them against the NTIA 2021 minimum elements; either fails the build on a finding.
+      - name: Verify and check package SBOMs with SbomMark
+        shell: bash
+        run: |
+          for package in pack/*.nupkg; do
+            dotnet sbommark verify "$package"
+            dotnet sbommark check "$package" --profile ntia-2021
+          done
+
+      # Informational: BSI TR-03183-2 status of the package SBOMs; never fails the job.
+      - name: Report BSI TR-03183-2 status of package SBOMs with SbomMark
+        shell: bash
+        continue-on-error: true
+        run: |
+          for package in pack/*.nupkg; do
+            dotnet sbommark check "$package" --profile bsi-tr-03183-2 || true
+          done
+
+      # 'extract' writes the embedded SBOMs next to the package as standalone files that carry the SHA-512 of the
+      # package (DemaConsulting.SpdxWorkflows.<version>.cdx.json and .spdx.json); they are uploaded with the
+      # package, so the release attaches them as assets.
+      - name: Extract package SBOMs with SbomMark
+        shell: bash
+        run: |
+          for package in pack/*.nupkg; do
+            dotnet sbommark extract "$package" --output pack
+          done
+
+      # FileAssert asserts that the package carries both SBOM formats and that the extraction wrote exactly one
+      # standalone SBOM of each format, named after the package (OTS evidence for SbomMark).
+      - name: Assert package SBOMs with FileAssert
+        run: >
+          dotnet fileassert
+          --results artifacts/fileassert-sbommark-${{ matrix.os }}.trx
+          sbommark
+
+      - name: Upload Packages
         uses: actions/upload-artifact@v7
         with:
-          name: artifacts-${{ matrix.os }}
+          name: packages-${{ matrix.os }}
           path: |
             pack/*.nupkg
+            pack/*.cdx.json
+            pack/*.spdx.json
 
       - name: Upload Test Results
         uses: actions/upload-artifact@v7
@@ -127,8 +177,14 @@ jobs:
           OS_SHORT=$(echo "${{ matrix.os }}" | sed 's/windows-latest/win/;s/ubuntu-latest/ubuntu/')
           JOB_ID="build-${OS_SHORT}"
           dotnet versionmark --capture --job-id "${JOB_ID}" -- \
-            dotnet git versionmark
+            dotnet git versionmark sbommark fileassert
           echo "✓ Tool versions captured"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: artifacts-${{ matrix.os }}
+          path: artifacts/
 
       - name: Upload version capture
         uses: actions/upload-artifact@v7
@@ -159,23 +215,32 @@ jobs:
           pattern: 'version-capture-*'
         continue-on-error: true
 
+      # The workflow test results and the self-validation and FileAssert results of the build jobs are all
+      # evidence that ReqStream reads from artifacts/
+      - name: Download all job artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          pattern: 'artifacts-*'
+          merge-multiple: true
+        continue-on-error: true
+
       - name: Download all test results
         uses: actions/download-artifact@v8
         with:
-          path: test-results
+          path: artifacts
           pattern: 'test-results-*'
+          merge-multiple: true
         continue-on-error: true
 
       # === INSTALL DEPENDENCIES ===
       # This section installs all required dependencies and tools for document generation.
       # Downstream projects: Add any additional dependency installations here.
 
-
       - name: Setup dotnet
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.x
-
 
       - name: Restore Tools
         run: dotnet tool restore
@@ -189,12 +254,24 @@ jobs:
         run: |
           echo "Capturing tool versions..."
           dotnet versionmark --capture --job-id "build-docs" -- \
-            dotnet git pandoc weasyprint buildmark versionmark canvasnet
+            dotnet git printmark buildmark versionmark reqstream fileassert sbommark
           echo "✓ Tool versions captured"
 
-      # === GENERATE MARKDOWN REPORTS ===
-      # This section generates all markdown reports from various tools and sources.
-      # Downstream projects: Add any additional markdown report generation steps here.
+      # === PREPARE DOCUMENT OUTPUT ===
+      # Creates the shared docs/generated/ folder that all document sections write PDFs into.
+
+      - name: Create documents output directory
+        shell: bash
+        run: mkdir -p artifacts docs/generated
+
+      # === COMPILE BUILD NOTES ===
+      # BuildMark writes the build report, SbomMark the dependency report of the package, and VersionMark the
+      # tool versions report. PrintMark compiles them directly to a tagged PDF/UA and PDF/A-3u PDF, and
+      # FileAssert validates that the output contains the expected content.
+
+      - name: Create build notes output directory
+        shell: bash
+        run: mkdir -p docs/build_notes/generated
 
       - name: Generate Build Notes with BuildMark
         shell: bash
@@ -203,30 +280,45 @@ jobs:
         run: >
           dotnet buildmark
           --build-version ${{ inputs.version }}
-          --report docs/buildnotes.md
+          --report docs/build_notes/generated/build_notes.md
           --report-depth 1
 
       - name: Display Build Notes Report
         shell: bash
         run: |
           echo "=== Build Notes Report ==="
-          cat docs/buildnotes.md
+          cat docs/build_notes/generated/build_notes.md
 
-      - name: Generate Requirements with ReqStream
+      # SbomMark reports the SBOM embedded in this run's package: the ubuntu build, which release.yaml publishes.
+      - name: Download package for SBOM report
+        uses: actions/download-artifact@v8
+        with:
+          name: packages-ubuntu-latest
+          path: sbom-packages
+
+      - name: Generate SBOM Report with SbomMark
         shell: bash
-        run: >
-          dotnet reqstream
-          --requirements requirements.yaml
-          --tests "test-results/**/*.trx"
-          --report docs/requirements/requirements.md
-          --justifications docs/justifications/justifications.md
-          --matrix docs/tracematrix/tracematrix.md
+        run: |
+          shopt -s nullglob
+          packages=(sbom-packages/*.nupkg)
+          if [ "${#packages[@]}" -ne 1 ]; then
+            echo "Expected exactly one .nupkg, found ${#packages[@]}"; exit 1
+          fi
+          dotnet sbommark report "${packages[0]}" \
+            --depth 1 --dependencies all --group license --build-dependencies \
+            --output docs/build_notes/generated/sbom.md
+
+      - name: Display SBOM Report
+        shell: bash
+        run: |
+          echo "=== SBOM Report ==="
+          cat docs/build_notes/generated/sbom.md
 
       - name: Publish Tool Versions
         shell: bash
         run: |
           echo "Publishing tool versions..."
-          dotnet versionmark --publish --report docs/buildnotes/versions.md --report-depth 1 \
+          dotnet versionmark --publish --report docs/build_notes/generated/versions.md --report-depth 1 \
             -- "versionmark-*.json" "version-captures/**/versionmark-*.json"
           echo "✓ Tool versions published"
 
@@ -234,95 +326,134 @@ jobs:
         shell: bash
         run: |
           echo "=== Tool Versions Report ==="
-          cat docs/buildnotes/versions.md
+          cat docs/build_notes/generated/versions.md
 
-      # === GENERATE HTML DOCUMENTS WITH PANDOC ===
-      # This section converts markdown documents to HTML using Pandoc.
-      # Downstream projects: Add any additional Pandoc HTML generation steps here.
-
-      - name: Generate Build Notes HTML with Pandoc
+      - name: Generate Build Notes PDF with PrintMark
         shell: bash
         run: >
-          dotnet pandoc
-          --defaults docs/buildnotes/definition.yaml
-          --metadata version="${{ inputs.version }}"
-          --metadata date="$(date +'%Y-%m-%d')"
-          --output docs/buildnotes/buildnotes.html
+          dotnet printmark
+          --project docs/build_notes/printmark.yaml
+          --meta version="${{ inputs.version }}"
+          --meta date="$(date +'%Y-%m-%d')"
+          --strict
+          --output "docs/generated/SpdxWorkflows Build Notes.pdf"
 
-      - name: Generate Guide HTML with Pandoc
+      - name: Assert Build Notes Documents with FileAssert
+        run: >
+          dotnet fileassert
+          --results artifacts/fileassert-build-notes.trx
+          build-notes
+
+      - name: Copy Build Notes report to docs/generated
+        shell: bash
+        run: cp docs/build_notes/generated/build_notes.md docs/generated/build_notes.md
+
+      # === COMPILE USER GUIDE ===
+
+      - name: Create user guide output directory
+        shell: bash
+        run: mkdir -p docs/user_guide/generated
+
+      - name: Generate User Guide PDF with PrintMark
         shell: bash
         run: >
-          dotnet pandoc
-          --defaults docs/guide/definition.yaml
-          --metadata version="${{ inputs.version }}"
-          --metadata date="$(date +'%Y-%m-%d')"
-          --output docs/guide/guide.html
+          dotnet printmark
+          --project docs/user_guide/printmark.yaml
+          --meta version="${{ inputs.version }}"
+          --meta date="$(date +'%Y-%m-%d')"
+          --strict
+          --output "docs/generated/SpdxWorkflows User Guide.pdf"
 
-      - name: Generate Requirements HTML with Pandoc
+      - name: Assert User Guide Documents with FileAssert
+        run: >
+          dotnet fileassert
+          --results artifacts/fileassert-user-guide.trx
+          user-guide
+
+      # === COMPILE REQUIREMENTS AND TRACE MATRIX ===
+      # The documents are produced in two passes because the PrintMark evidence of these two collections can
+      # only exist after they are compiled: pass 1 reports from all previously generated TRX evidence without
+      # enforcing, PrintMark compiles the two documents, and FileAssert validates them (the evidence for the
+      # PrintMark requirement). Pass 2 runs ReqStream --enforce over the complete evidence, including that
+      # FileAssert result, regenerates the reports, and PrintMark and FileAssert build and validate the final
+      # documents again.
+
+      - name: Create requirements output directories
+        shell: bash
+        run: mkdir -p docs/requirements_doc/generated docs/requirements_report/generated
+
+      - name: Generate Requirements Report, Justifications, and Trace Matrix (pass 1)
         shell: bash
         run: >
-          dotnet pandoc
-          --defaults docs/requirements/definition.yaml
-          --metadata version="${{ inputs.version }}"
-          --metadata date="$(date +'%Y-%m-%d')"
-          --output docs/requirements/requirements.html
+          dotnet reqstream
+          --requirements requirements.yaml
+          --tests "artifacts/**/*.trx"
+          --report docs/requirements_doc/generated/requirements.md
+          --justifications docs/requirements_doc/generated/justifications.md
+          --matrix docs/requirements_report/generated/trace_matrix.md
 
-      - name: Generate Requirements Justifications HTML with Pandoc
+      - name: Generate Requirements PDF with PrintMark (pass 1)
         shell: bash
         run: >
-          dotnet pandoc
-          --defaults docs/justifications/definition.yaml
-          --metadata version="${{ inputs.version }}"
-          --metadata date="$(date +'%Y-%m-%d')"
-          --output docs/justifications/justifications.html
+          dotnet printmark
+          --project docs/requirements_doc/printmark.yaml
+          --meta version="${{ inputs.version }}"
+          --meta date="$(date +'%Y-%m-%d')"
+          --strict
+          --output "docs/generated/SpdxWorkflows Requirements Document.pdf"
 
-      - name: Generate Trace Matrix HTML with Pandoc
+      - name: Generate Trace Matrix PDF with PrintMark (pass 1)
         shell: bash
         run: >
-          dotnet pandoc
-          --defaults docs/tracematrix/definition.yaml
-          --metadata version="${{ inputs.version }}"
-          --metadata date="$(date +'%Y-%m-%d')"
-          --output docs/tracematrix/tracematrix.html
+          dotnet printmark
+          --project docs/requirements_report/printmark.yaml
+          --meta version="${{ inputs.version }}"
+          --meta date="$(date +'%Y-%m-%d')"
+          --strict
+          --output "docs/generated/SpdxWorkflows Trace Matrix.pdf"
 
-      # === GENERATE PDF DOCUMENTS WITH WEASYPRINT ===
-      # This section converts HTML documents to PDF using Weasyprint.
-      # Downstream projects: Add any additional Weasyprint PDF generation steps here.
-
-      - name: Generate Build Notes PDF with Weasyprint
+      - name: Assert Requirements Documents with FileAssert (pass 1)
         run: >
-          dotnet weasyprint
-          --pdf-variant pdf/a-3u
-          docs/buildnotes/buildnotes.html
-          "docs/SpdxWorkflows Build Notes.pdf"
+          dotnet fileassert
+          --results artifacts/fileassert-requirements.trx
+          requirements
 
-      - name: Generate Guide PDF with Weasyprint
+      - name: Enforce requirements and regenerate the reports (pass 2)
+        shell: bash
         run: >
-          dotnet weasyprint
-          --pdf-variant pdf/a-3u
-          docs/guide/guide.html
-          "docs/SpdxWorkflows User Guide.pdf"
+          dotnet reqstream
+          --requirements requirements.yaml
+          --tests "artifacts/**/*.trx"
+          --report docs/requirements_doc/generated/requirements.md
+          --justifications docs/requirements_doc/generated/justifications.md
+          --matrix docs/requirements_report/generated/trace_matrix.md
+          --enforce
 
-      - name: Generate Requirements PDF with Weasyprint
+      - name: Generate Requirements PDF with PrintMark (pass 2)
+        shell: bash
         run: >
-          dotnet weasyprint
-          --pdf-variant pdf/a-3u
-          docs/requirements/requirements.html
-          "docs/SpdxWorkflows Requirements.pdf"
+          dotnet printmark
+          --project docs/requirements_doc/printmark.yaml
+          --meta version="${{ inputs.version }}"
+          --meta date="$(date +'%Y-%m-%d')"
+          --strict
+          --output "docs/generated/SpdxWorkflows Requirements Document.pdf"
 
-      - name: Generate Requirements Justifications PDF with Weasyprint
+      - name: Generate Trace Matrix PDF with PrintMark (pass 2)
+        shell: bash
         run: >
-          dotnet weasyprint
-          --pdf-variant pdf/a-3u
-          docs/justifications/justifications.html
-          "docs/SpdxWorkflows Requirements Justifications.pdf"
+          dotnet printmark
+          --project docs/requirements_report/printmark.yaml
+          --meta version="${{ inputs.version }}"
+          --meta date="$(date +'%Y-%m-%d')"
+          --strict
+          --output "docs/generated/SpdxWorkflows Trace Matrix.pdf"
 
-      - name: Generate Trace Matrix PDF with Weasyprint
+      - name: Assert Requirements Documents with FileAssert (pass 2)
         run: >
-          dotnet weasyprint
-          --pdf-variant pdf/a-3u
-          docs/tracematrix/tracematrix.html
-          "docs/SpdxWorkflows Trace Matrix.pdf"
+          dotnet fileassert
+          --results artifacts/fileassert-requirements-final.trx
+          requirements
 
       # === UPLOAD ARTIFACTS ===
       # This section uploads all generated documentation artifacts.
@@ -332,6 +463,4 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: documents
-          path: |
-            docs/*.pdf
-            docs/buildnotes.md
+          path: docs/generated/*

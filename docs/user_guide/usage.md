@@ -1,29 +1,3 @@
-# Introduction
-
-## Purpose
-
-This document is the user guide for SpdxWorkflows, a collection of standard
-workflow files for the SpdxTool utility.
-
-## Scope
-
-This user guide covers:
-
-- Overview of available workflow files
-- How to reference workflows in SpdxTool configurations
-- Workflow parameters and outputs
-
-# Installation
-
-SpdxWorkflows are referenced directly by URL in SpdxTool workflow steps. No
-separate installation is required beyond having SpdxTool installed.
-
-Install SpdxTool using the .NET CLI:
-
-```bash
-dotnet tool install --global DemaConsulting.SpdxTool
-```
-
 # Usage
 
 ## Referencing Workflows
