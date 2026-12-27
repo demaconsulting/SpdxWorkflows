@@ -3,5 +3,22 @@
         <TargetFramework>netstandard2.0</TargetFramework>
         <NuspecFile>DemaConsulting.SpdxWorkflows.nuspec</NuspecFile>
         <NuspecProperties>version=$(Version)</NuspecProperties>
+
+        <!-- SBOM Configuration: SbomMark embeds a CycloneDX 1.6 and an SPDX 2.3 SBOM in the package on 'dotnet pack';
+             the package identity comes from the nuspec and the supplier defaults to the authors.
+             Pack evaluates the NTIA 2021 profile, the same gate that CI applies with 'sbommark check'; CI reports the
+             BSI TR-03183-2 status separately, for information only.
+             The SBOM identity (SPDX documentNamespace and CycloneDX serialNumber) is random for every pack, under a
+             namespace base that this project owns: the identity derived from the name and version alone would be
+             shared by the packages of the CI operating systems and by every rebuild of a version, although their
+             contents differ. -->
+        <SbomMarkConformance>ntia-2021</SbomMarkConformance>
+        <SbomMarkRandomIdentity>true</SbomMarkRandomIdentity>
+        <SbomMarkNamespaceBaseUri>https://github.com/demaconsulting/SpdxWorkflows/sbom</SbomMarkNamespaceBaseUri>
     </PropertyGroup>
+
+    <!-- Build Tool Dependencies -->
+    <ItemGroup>
+        <PackageReference Include="DemaConsulting.SbomMark.MSBuild" Version="0.2.0" PrivateAssets="all" />
+    </ItemGroup>
 </Project>

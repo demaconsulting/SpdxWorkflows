@@ -1,0 +1,11 @@
+---
+title: "SpdxWorkflows Build Notes"
+subtitle: "Standard SpdxTool workflows for SBOMs"
+author: "DEMA Consulting"
+description: "Build Notes for SpdxWorkflows"
+lang: en-US
+keywords:
+  - Build Notes
+  - SPDX
+  - SpdxTool
+---

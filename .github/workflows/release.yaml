@@ -45,10 +45,12 @@ jobs:
           dotnet-version: |
             10.x
 
+      # The package, its SBOMs extracted by SbomMark (DemaConsulting.SpdxWorkflows.<version>.cdx.json and
+      # .spdx.json), and the documents all become release assets.
       - name: Download Artifacts
         uses: actions/download-artifact@v8
         with:
-          name: artifacts-ubuntu-latest
+          name: packages-ubuntu-latest
           path: artifacts
 
       - name: Download Documents
@@ -61,18 +63,14 @@ jobs:
         shell: bash
         run: |
           set -e
-          mv artifacts/buildnotes.md buildnotes.md
-
-      - name: Clean Artifacts
-        shell: bash
-        run: rm -rf artifacts/test
+          mv artifacts/build_notes.md build_notes.md
 
       - name: Create release
         if: ${{ inputs.publish == 'release' || inputs.publish == 'publish' }}
         uses: ncipollo/release-action@v1
         with:
           artifacts: 'artifacts/**/*'
-          bodyFile: buildnotes.md
+          bodyFile: build_notes.md
           generateReleaseNotes: false
           tag: ${{ inputs.version }}
           prerelease: ${{ contains(inputs.version, '-') }}

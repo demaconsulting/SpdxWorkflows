@@ -1,0 +1,12 @@
+---
+title: "SpdxWorkflows User Guide"
+subtitle: "Standard SpdxTool workflows for SBOMs"
+author: "DEMA Consulting"
+description: "User Guide for SpdxWorkflows"
+lang: en-US
+keywords:
+  - User Guide
+  - SPDX
+  - SpdxTool
+  - Workflows
+---

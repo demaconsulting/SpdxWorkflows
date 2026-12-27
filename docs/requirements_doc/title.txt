@@ -1,0 +1,11 @@
+---
+title: "SpdxWorkflows Requirements Document"
+subtitle: "Standard SpdxTool workflows for SBOMs"
+author: "DEMA Consulting"
+description: "Requirements Document for SpdxWorkflows"
+lang: en-US
+keywords:
+  - Requirements
+  - SPDX
+  - SpdxTool
+---

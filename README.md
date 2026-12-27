@@ -115,7 +115,7 @@ MIT License.
 [link-license]: LICENSE
 [link-build]: https://github.com/demaconsulting/SpdxWorkflows/actions/workflows/build_on_push.yaml
 [link-releases]: https://github.com/demaconsulting/SpdxWorkflows/releases
-[link-guide]: docs/guide/guide.md
+[link-guide]: https://github.com/demaconsulting/SpdxWorkflows/blob/main/docs/user_guide/usage.md
 [link-spdxtool]: https://github.com/demaconsulting/SpdxTool
 [link-spdx]: https://spdx.dev
 

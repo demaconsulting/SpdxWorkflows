@@ -1,0 +1,12 @@
+---
+title: "SpdxWorkflows Trace Matrix"
+subtitle: "Standard SpdxTool workflows for SBOMs"
+author: "DEMA Consulting"
+description: "Trace Matrix for SpdxWorkflows"
+lang: en-US
+keywords:
+  - Requirements
+  - Trace Matrix
+  - SPDX
+  - SpdxTool
+---
