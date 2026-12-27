@@ -7,7 +7,9 @@
   workflow YAML files that capture build-tool version information and add build-tool packages (.NET SDK, Clang, GCC,
   MSBuild, NuGet, VSTest, IAR EW ARM) to SPDX software bills of materials, plus a workflow that enriches a package
   from a NuGet package's own SPDX document. Callers reference the workflows by release URL and integrity hash, or
-  through the content-only NuGet package. C# MSTest V4 tests run every workflow with `dotnet spdx-tool run-workflow`.
+  through the content-only NuGet package. C# MSTest V4 tests run each tested workflow with
+  `dotnet spdx-tool run-workflow`; `EnhancePackageFromNugetSpdx` has no CI test yet (it needs a NuGet package with an
+  embedded SPDX document in the local cache), so its requirement is commented out in `requirements.yaml`.
 - **languages**: YAML (the workflows), C# (the tests)
 - **technologies**: SpdxTool, .NET, MSTest V4
 - **packages**: NuGet package `DemaConsulting.SpdxWorkflows` (content-only: it carries the root `*.yaml` workflow
@@ -16,8 +18,9 @@
 - **tests**: MSTest V4, `net10.0`, in `test/DemaConsulting.SpdxWorkflows.Tests/`: one test class per workflow
   (for example `GetDotNetVersion.cs`, `AddNugetPackage.cs`) on the shared `WorkflowTest.cs` and `Runner.cs` helpers;
   test categories `AnyOS`, `Windows`, and `Linux` select the tests a platform runs
-- **naming**: requirement IDs `SPWF-{GET|ADD|ENH}-NNN` (Get version, Add package, Enhance package); test names
-  `{Workflow}_{Scenario}_{ExpectedBehavior}` (for example `GetDotNetVersion_OnAnyOS_ReturnsVersion`)
+- **naming**: requirement IDs `SPWF-{GET|ADD|ENH|DOC|SBOM}-NNN` (Get version, Add package, Enhance package, document
+  compilation, package SBOM); test names `{Workflow}_{Scenario}_{ExpectedBehavior}` (for example
+  `GetDotNetVersion_OnAnyOS_ReturnsVersion`)
 - **self-hosted-tool**: none
 
 # Project Structure
